@@ -73,12 +73,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -488,6 +491,18 @@ fun CurrencySection(
     val textFieldContainerColor = if (isDark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.02f)
     val textFieldBorderColor = if (isDark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.1f)
 
+    // Mantenemos un TextFieldValue local para poder controlar la selección de texto.
+    // El texto se sincroniza con `amount` (fuente de verdad en el ViewModel) cuando cambia
+    // por causas externas (swap, conversión, inicialización), sin pisar la selección mientras se escribe.
+    var textFieldValue by remember {
+        mutableStateOf(TextFieldValue(amount, TextRange(amount.length)))
+    }
+    LaunchedEffect(amount) {
+        if (amount != textFieldValue.text) {
+            textFieldValue = TextFieldValue(amount, TextRange(amount.length))
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label,
@@ -501,9 +516,22 @@ fun CurrencySection(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedTextField(
-                value = amount,
-                onValueChange = onAmountChange,
-                modifier = Modifier.weight(1f),
+                value = textFieldValue,
+                onValueChange = { newValue ->
+                    textFieldValue = newValue
+                    onAmountChange(newValue.text)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focusState ->
+                        // Al recibir el foco, seleccionamos todo el contenido para que
+                        // el usuario pueda sobrescribirlo directamente al escribir.
+                        if (focusState.isFocused && textFieldValue.text.isNotEmpty()) {
+                            textFieldValue = textFieldValue.copy(
+                                selection = TextRange(0, textFieldValue.text.length)
+                            )
+                        }
+                    },
                 textStyle = MaterialTheme.typography.headlineSmall.copy(color = textFieldContentColor),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 readOnly = readOnly,
