@@ -183,7 +183,7 @@ fun MainPage(
                     uiState.currencies.filter { currency ->
                         currency.name.lowercase().contains(query) ||
                         currency.isoCode.lowercase().contains(query) ||
-                        currency.symbol.contains(query, ignoreCase = true)
+                        currency.symbol?.contains(query, ignoreCase = true) == true
                     }
                 }
             }
@@ -223,7 +223,7 @@ fun MainPage(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = currency.symbol,
+                                        text = currency.symbol ?: currency.isoCode,
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -491,9 +491,6 @@ fun CurrencySection(
     val textFieldContainerColor = if (isDark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.02f)
     val textFieldBorderColor = if (isDark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.1f)
 
-    // Mantenemos un TextFieldValue local para poder controlar la selección de texto.
-    // El texto se sincroniza con `amount` (fuente de verdad en el ViewModel) cuando cambia
-    // por causas externas (swap, conversión, inicialización), sin pisar la selección mientras se escribe.
     var textFieldValue by remember {
         mutableStateOf(TextFieldValue(amount, TextRange(amount.length)))
     }
@@ -524,8 +521,6 @@ fun CurrencySection(
                 modifier = Modifier
                     .weight(1f)
                     .onFocusChanged { focusState ->
-                        // Al recibir el foco, seleccionamos todo el contenido para que
-                        // el usuario pueda sobrescribirlo directamente al escribir.
                         if (focusState.isFocused && textFieldValue.text.isNotEmpty()) {
                             textFieldValue = textFieldValue.copy(
                                 selection = TextRange(0, textFieldValue.text.length)

@@ -25,7 +25,11 @@ object NetworkModule {
         .addInterceptor(countryInterceptor)
         .build()
 
-    val networkJson = Json
+    val networkJson = Json {
+        // Prevent unknown keys errors in API calls
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
     val api: ExchangeRateApi by lazy {
         Retrofit.Builder()

@@ -13,6 +13,7 @@ class ExchangeRateRepository(
     suspend fun getCurrencies(): Result<List<CurrenciesResponse>> {
         return try {
             val response = api.getCurrencies()
+                .filter { it.type == null || it.type == "currency" }
             Result.success(response)
         } catch (e: Exception) {
             Result.failure(e)
